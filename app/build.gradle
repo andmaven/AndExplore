@@ -1,0 +1,207 @@
+apply plugin: 'com.android.application'
+
+android {
+    compileSdkVersion 30
+
+    defaultConfig {
+        applicationId "com.beingyi.app.AE"
+        minSdkVersion 16
+        targetSdkVersion 30
+        versionCode 178
+        versionName "1.2"
+        multiDexEnabled true
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+//1.指定生成模块名，架构
+        ndk{
+            //生成so库名称 也是System.load
+            moduleName "BY"//生成的so名字
+//            ldLibs "log", "z", "m"  //添加依赖库文件，如果有log打印等
+//            abiFilters "armeabi", "armeabi-v7a", "x86" //输出指定cpu体系结构下的so库。
+        }
+    }
+
+
+//2.指定编译Android.mk目录
+//    externalNativeBuild {
+//        ndkBuild {
+//            path file('src/main/jni/Android.mk')
+//        }
+//    }
+    sourceSets {
+        main {
+            java {
+                main {
+                    //res.srcDirs = ['src/main/res-tran']
+                    res.srcDirs = ['src/main/res']
+//3.指定jni代码目录
+//                    //jni.srcDirs = ['src/main/jni']
+//                    jniLibs.srcDirs = ['src/main/jni']//
+//第二种是 指定将已经有的.so 编译进apk里面   libs/ x86   arm64-v8a
+        //            jniLibs.srcDirs = ['libs']// 这种是指定.so 文件编译进apk里面，如果在main目录下已经有个JniLibs目录则不用指定，编译时自动会编译进去
+                    jni.srcDirs = []//不用项目自动生成jni目录 配合使用下面so
+                    jniLibs.srcDirs = ['src/main/jniLibs']//so库
+                    //java.srcDirs = ['src/main/java_en']
+//                    java.srcDirs = ['src/main/java-tran']
+                    java.srcDirs = ['src/main/java']
+                    assets.srcDirs = ['src/main/assets_en']
+                }
+
+            }
+        }
+
+    }
+//第三种 Cmake 编译
+//    externalNativeBuild { //设置cmake编译脚本
+//        cmake {
+//            path "CMakeLists.txt"
+//        }
+//    }
+//    sourceSets { //注意如果自己在src/java创建了 jni jniLibs则不用指定,根据需要自己设定
+//        main {
+//            manifest.srcFile 'src/main/AndroidManifest.xml'
+//            java.srcDirs = ['src/main/java', 'src/main/aidl']
+//            resources.srcDirs = ['src/main/java', 'src/main/aidl']
+//            aidl.srcDirs = ['src/main/aidl']
+//            res.srcDirs = ['src/main/res']
+//            assets.srcDirs = ['src/main/assets']
+//            jni.srcDirs = ['src/main/jni', 'src/main/native']
+//            jniLibs.srcDirs 'src/main/jniLibs'
+//        }
+//    }
+
+    signingConfigs {
+        signConfig {
+            storeFile file('..\\androidkey.keystore')
+            storePassword "android"
+            keyAlias "androidkey"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.signConfig
+        }
+        debug {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.signConfig
+        }
+    }
+
+    lintOptions {
+        // true--关闭lint报告的分析进度
+        quiet true
+        // true--错误发生后停止gradle构建
+        abortOnError false
+        // true--只报告error
+        ignoreWarnings true
+        // true--忽略有错误的文件的全/绝对路径(默认是true)
+        //absolutePaths true
+        // true--检查所有问题点，包含其他默认关闭项
+        checkAllWarnings true
+        // true--所有warning当做error
+        warningsAsErrors true
+        // 关闭指定问题检查
+        disable 'TypographyFractions','TypographyQuotes'
+        // 打开指定问题检查
+        enable 'RtlHardcoded','RtlCompat', 'RtlEnabled'
+        // 仅检查指定问题
+        check 'NewApi', 'InlinedApi'
+        // true--error输出文件不包含源码行号
+        noLines true
+        // true--显示错误的所有发生位置，不截取
+        showAll true
+        // 回退lint设置(默认规则)
+        lintConfig file("default-lint.xml")
+        // true--生成txt格式报告(默认false)
+        textReport true
+        // 重定向输出；可以是文件或'stdout'
+        textOutput 'stdout'
+        // true--生成XML格式报告
+        xmlReport false
+        // 指定xml报告文档(默认lint-results.xml)
+        xmlOutput file("lint-report.xml")
+        // true--生成HTML报告(带问题解释，源码位置，等)
+        htmlReport true
+        // html报告可选路径(构建器默认是lint-results.html )
+        htmlOutput file("lint-report.html")
+        //  true--所有正式版构建执行规则生成崩溃的lint检查，如果有崩溃问题将停止构建
+        checkReleaseBuilds true
+        // 在发布版本编译时检查(即使不包含**重点内容**lint目标)，指定问题的规则生成崩溃
+        fatal 'NewApi', 'InlineApi'
+        // 指定问题的规则生成错误
+        error 'Wakelock', 'TextViewEdits'
+        // 指定问题的规则生成警告
+        warning 'ResourceAsColor'
+        // 忽略指定问题的规则(同关闭检查)
+        ignore 'TypographyQuotes'
+    }
+
+    dexOptions {
+        preDexLibraries = false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+}
+
+//构建so
+tasks.withType(JavaCompile) {
+    compileTask -> compileTask.dependsOn CopyToJniLibs
+}
+//构建so
+task ndkBuild(type: Exec, description: 'Compile JNI source via NDK') {
+    Properties properties = new Properties()
+    properties.load(project.rootProject.file('local.properties').newDataInputStream())
+    def ndkDir = properties.getProperty('ndk.dir')
+    commandLine "$ndkDir/ndk-build.cmd",
+            "NDK_PROJECT_PATH=$projectDir.absolutePath\\build",
+            "APP_BUILD_SCRIPT=$projectDir.absolutePath\\src\\main\\jni\\Android.mk",
+            "NDK_APPLICATION_MK=$projectDir.absolutePath\\src\\main\\jni\\Application.mk"
+    //你自己的mk文件目录
+}
+//shell:ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk
+
+// copy so库到指定的目录
+task CopyToJniLibs(type: Copy, dependsOn: 'ndkBuild', description: 'copy the native libs to jniLibs') {
+    from fileTree(dir: file(buildDir.absolutePath + '/libs'), include: '**/*.so')
+    into file('src/main/jniLibs')
+}
+dependencies {
+    //implementation project(':ArscEditor')
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation fileTree(include: ['*.jar'], dir: 'libs\\dex2jar')
+    implementation('com.google.android.material:material:1.0.0') {
+        exclude group: 'androidx.annotation', module: 'annotation'
+    }
+    implementation('androidx.appcompat:appcompat:1.0.0') {
+        exclude group: 'androidx.annotation', module: 'annotation'
+    }
+    implementation('androidx.legacy:legacy-support-v4:1.0.0') {
+        exclude group: 'androidx.annotation', module: 'annotation'
+    }
+    implementation 'org.xutils:xutils:3.6.20'
+    //implementation 'asm:asm-all:3.3.1'
+    implementation('ren.qinc.edit:lib:0.0.5') {
+        exclude group: 'androidx.annotation', module: 'support-annotations'
+    }
+
+    //implementation project(':apkfairy')
+    //implementation 'org.mockito:mockito-all:1.8.4'
+
+
+}
+
+
+allprojects {
+    repositories {
+        maven { url 'https://www.jitpack.io' }
+    }
+}

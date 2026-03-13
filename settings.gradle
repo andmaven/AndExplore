@@ -1,0 +1,9 @@
+include ':app'
+//include ':apkfairy'
+include ':CodeEditor'
+//include ':ArscEditor'
+
+
+//project (':apkfairy').projectDir = new File('apkfairy')
+project (':CodeEditor').projectDir = new File('CodeEditor')
+//project (':ArscEditor').projectDir = new File('ArscEditor')
